@@ -25,6 +25,14 @@
     display:flex;align-items:center;justify-content:center;
     height:100dvh;
     touch-action:manipulation;
+    /* 長押し時のテキスト選択・虫眼鏡(callout)を全面的に無効化 */
+    -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none;
+    -webkit-touch-callout:none;
+  }
+  /* ゲーム画面・操作ボタンは特に確実に無効化（iOSの選択ツール対策） */
+  #stage, .screen, .ctrl, .btn, .mute, canvas{
+    -webkit-user-select:none; -moz-user-select:none; user-select:none;
+    -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
   }
   /* ステージ：内部解像度450x800を維持しつつ画面にフィット */
   #stage{
@@ -73,12 +81,22 @@
   #splash{background:radial-gradient(circle at 50% 38%, #fff7ec 0%, #f3e2cb 60%, #e6cda9 100%);}
   #splashCanvas{position:absolute;inset:0;width:100%;height:100%;}
   #splashTitle{
-    position:relative;z-index:2;text-align:center;opacity:0;transform:scale(.6) rotate(-4deg);
-    transition:opacity .7s ease, transform .7s cubic-bezier(.2,1.4,.4,1);
+    position:relative;z-index:2;text-align:center;opacity:0;
+    transform:scale(.4) rotate(-12deg);
     pointer-events:none;
   }
-  #splashTitle.show{opacity:1;transform:scale(1) rotate(-3deg);}
+  #splashTitle.show{
+    animation:titlePop 1s cubic-bezier(.18,1.5,.35,1) forwards;
+  }
+  @keyframes titlePop{
+    0%  {opacity:0; transform:scale(.3) rotate(-14deg) translateY(46px);}
+    55% {opacity:1; transform:scale(1.2) rotate(3deg) translateY(0);}
+    72% {transform:scale(.92) rotate(-4deg);}
+    86% {transform:scale(1.07) rotate(-2deg);}
+    100%{opacity:1; transform:scale(1) rotate(-3deg);}
+  }
   #splashTitle h1{
+    position:relative;overflow:hidden;
     margin:0;font-size:clamp(40px,12vw,72px);line-height:1;
     color:#fff;
     text-shadow:
@@ -87,6 +105,14 @@
       0 12px 22px rgba(0,0,0,.25);
     letter-spacing:.02em;
   }
+  /* 光沢スイープ（タイトル上を光が横切る） */
+  #splashTitle.show h1::after{
+    content:"";position:absolute;top:0;left:-60%;width:55%;height:100%;
+    background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.0) 30%,rgba(255,255,255,.85) 50%,rgba(255,255,255,0) 70%,transparent 100%);
+    transform:skewX(-18deg);
+    animation:titleShine 1.3s ease .85s 1;
+  }
+  @keyframes titleShine{ from{left:-60%;} to{left:160%;} }
   #splashTitle .sub{
     display:inline-block;margin-top:12px;font-size:clamp(13px,3.6vw,17px);
     color:#fff;background:var(--choco);padding:5px 16px;border-radius:999px;
@@ -171,14 +197,40 @@
   /* 操作ボタン */
   .controls{position:absolute;bottom:18px;left:0;right:0;z-index:4;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none;}
   .ctrl{
-    pointer-events:auto;width:78px;height:78px;border-radius:24px;border:none;
-    background:rgba(255,255,255,.5);backdrop-filter:blur(3px);
-    font-size:34px;color:var(--choco-d);font-weight:900;cursor:pointer;
-    box-shadow:0 5px 0 rgba(160,120,80,.4),0 8px 16px rgba(0,0,0,.18);
+    pointer-events:auto;width:84px;height:84px;border-radius:50%;border:none;
+    cursor:pointer;padding:0;position:relative;
+    background:
+      radial-gradient(circle at 50% 32%, #fffdf9 0%, #ffe9c7 42%, #f2c98e 78%, #d8a45e 100%);
+    box-shadow:
+      0 7px 0 #b07d44,                       /* 立体の側面（押し込みで縮む） */
+      0 12px 18px rgba(90,60,30,.32),         /* 接地影 */
+      inset 0 3px 5px rgba(255,255,255,.9),   /* 上面ハイライト */
+      inset 0 -5px 8px rgba(150,100,55,.35);  /* 下面の陰 */
     display:flex;align-items:center;justify-content:center;
-    transition:transform .06s ease;
+    transition:transform .07s ease, box-shadow .07s ease;
+    -webkit-touch-callout:none;
   }
-  .ctrl:active{transform:translateY(4px);}
+  .ctrl::after{ /* ガラスのツヤ */
+    content:"";position:absolute;left:18%;top:12%;width:50%;height:34%;
+    border-radius:50%;
+    background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,0));
+    pointer-events:none;
+  }
+  .ctrl svg{width:42px;height:42px;display:block;
+    filter:drop-shadow(0 2px 1px rgba(120,80,40,.4));
+    pointer-events:none;}
+  .ctrl:active{
+    transform:translateY(5px);
+    box-shadow:
+      0 2px 0 #b07d44,
+      0 4px 8px rgba(90,60,30,.3),
+      inset 0 3px 5px rgba(255,255,255,.85),
+      inset 0 -4px 7px rgba(150,100,55,.4);
+  }
+  .ctrl.pressed{ /* キー操作中も光らせる */
+    background:
+      radial-gradient(circle at 50% 32%, #fffdf9 0%, #ffe1d4 42%, #ffb6a0 78%, #f5739a 100%);
+  }
   .mute{
     position:absolute;bottom:108px;right:18px;z-index:5;
     width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;
@@ -280,8 +332,12 @@
     </div>
     <button class="mute" id="muteBtn">🔊</button>
     <div class="controls">
-      <button class="ctrl" id="leftBtn">◀</button>
-      <button class="ctrl" id="rightBtn">▶</button>
+      <button class="ctrl" id="leftBtn" aria-label="左へ">
+        <svg viewBox="0 0 48 48" fill="none"><path d="M30 8 L14 24 L30 40" stroke="#7d5234" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="ctrl" id="rightBtn" aria-label="右へ">
+        <svg viewBox="0 0 48 48" fill="none"><path d="M18 8 L34 24 L18 40" stroke="#7d5234" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </div>
     <div class="countdown" id="countdown" style="display:none;"><span class="num" id="countNum">3</span></div>
   </div>
@@ -414,18 +470,20 @@ function runSplash(){
   cv.width=W; cv.height=H;
   const titleEl=$("splashTitle");
   titleEl.classList.remove("show");
-  let t=0;
-  // クリーム飛散の塊（中央に広がる）
-  const splats=[];
   const cx=W/2, cy=H*0.40;
-  let splatGenerated=false, started=performance.now();
+  const splats=[];      // クリーム飛散
+  const sparkles=[];    // キラキラ
+  let splatGenerated=false, titleShown=false, flash=0, started=performance.now();
+
+  const easeOutCubic = x=>1-Math.pow(1-x,3);
+  const easeOutBack  = x=>{ const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2); };
+  // 飛行の開始点（手前＝下から放物線で奥の中央へ）
+  const startX=W*0.14, startY=H*0.96, apex=H*0.30;
 
   function drawTable(){
-    // テーブル（白木）
     c.fillStyle="#f3e2cb"; c.fillRect(0,0,W,H);
     c.strokeStyle="rgba(190,160,120,.4)"; c.lineWidth=2;
     for(let y=60;y<H;y+=70){ c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke(); }
-    // テーブルふち影
     c.fillStyle="rgba(160,120,80,.12)"; c.fillRect(0,0,W,30);
   }
   function drawChou(x,y,r){
@@ -434,55 +492,103 @@ function runSplash(){
     c.beginPath(); c.ellipse(0,2,r,r*0.85,0,0,7); c.fill();
     c.fillStyle="#e0bd7e";
     c.beginPath(); c.ellipse(-r*0.2,-r*0.2,r*0.55,r*0.4,0,0,7); c.fill();
-    // クリームのはみ出し
     c.fillStyle="#fff7e6";
     c.beginPath(); c.ellipse(0,r*0.4,r*0.7,r*0.3,0,0,7); c.fill();
     c.restore();
   }
   function makeSplats(){
-    // 中央のべちゃー（不規則な楕円としずく）
-    splats.push({x:cx,y:cy,r:8,max:120,col:"#fff7e6"});
-    for(let i=0;i<22;i++){
-      const a=Math.random()*Math.PI*2, d=40+Math.random()*120;
-      splats.push({x:cx+Math.cos(a)*d*0.2, y:cy+Math.sin(a)*d*0.2,
-        tx:cx+Math.cos(a)*d, ty:cy+Math.sin(a)*d,
-        r:4+Math.random()*22, col: Math.random()<0.3?"#ffe9c7":"#fff7e6"});
+    splats.push({x:cx,y:cy,r:6,max:132,col:"#fff7e6",delay:0});
+    for(let i=0;i<26;i++){
+      const a=Math.random()*Math.PI*2, d=46+Math.random()*120;
+      splats.push({
+        x:cx, y:cy,
+        tx:cx+Math.cos(a)*d, ty:cy+Math.sin(a)*d*0.82,
+        r:5+Math.random()*22, col: Math.random()<0.3?"#ffe9c7":"#fff7e6",
+        delay:Math.random()*0.12
+      });
     }
+  }
+  function makeSparkles(){
+    for(let i=0;i<20;i++){
+      sparkles.push({
+        x:cx+(Math.random()-.5)*W*0.72,
+        y:cy+(Math.random()-.5)*H*0.34,
+        size:6+Math.random()*14,
+        born:Math.random()*1.3, dur:0.9+Math.random()*1.1,
+        col: Math.random()<0.5?"#ffffff":(Math.random()<0.5?"#ffe27a":"#ff9ab5")
+      });
+    }
+  }
+  function drawSparkle(x,y,r,alpha,col){
+    c.save(); c.translate(x,y); c.globalAlpha=alpha;
+    c.fillStyle=col;
+    c.beginPath();
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2;
+      c.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+      const a2=a+Math.PI/4;
+      c.lineTo(Math.cos(a2)*r*0.22, Math.sin(a2)*r*0.22);
+    }
+    c.closePath(); c.fill();
+    c.fillStyle="#fff";
+    c.beginPath(); c.arc(0,0,r*0.16,0,7); c.fill();
+    c.restore();
   }
 
   function frame(now){
-    t=(now-started)/1000;
+    const t=(now-started)/1000;
     drawTable();
-    if(t<0.7){
-      // シュークリームが左上から中央へ飛ぶ
-      const p=Math.min(1,t/0.7);
-      const sx=-40+(cx+40)*p;
-      const sy=-40+(cy+40)*p;
-      const spin=p*8;
-      c.save(); c.translate(sx,sy); c.rotate(spin); drawChou(0,0,34); c.restore();
+
+    if(t<0.85){
+      // 放物線軌道＋手前→奥のスケール変化＋回転
+      const p=t/0.85, e=easeOutCubic(p);
+      const x=startX+(cx-startX)*e;
+      const baseY=startY+(cy-startY)*e;
+      const y=baseY - Math.sin(p*Math.PI)*apex;
+      const scale=0.4 + 0.85*e + Math.sin(p*Math.PI)*0.28; // 山なりで奥行き感
+      const spin=p*Math.PI*3;
+      // 地面の落ち影（着弾点付近）
+      c.save(); c.globalAlpha=0.16*e; c.fillStyle="#7a5230";
+      c.beginPath(); c.ellipse(x, cy+72, 32*scale, 9*scale, 0,0,7); c.fill(); c.restore();
+      c.save(); c.translate(x,y); c.rotate(spin); c.scale(scale,scale); drawChou(0,0,34); c.restore();
     } else {
-      if(!splatGenerated){ makeSplats(); splatGenerated=true; }
-      // クリーム広がる
-      const sp=Math.min(1,(t-0.7)/0.5);
-      const ease=1-Math.pow(1-sp,3);
-      c.save();
+      if(!splatGenerated){ makeSplats(); makeSparkles(); splatGenerated=true; flash=1; }
+      const st=t-0.85;
+      // クリームが弾ける（オーバーシュート＋立体グラデ＋影）
       for(const s of splats){
-        let x=s.x,y=s.y,r=s.r;
-        if(s.tx!==undefined){ x=s.x+(s.tx-s.x)*ease; y=s.y+(s.ty-s.y)*ease; r=s.r*ease; }
-        else r=Math.min(s.max, s.r+ ease*s.max);
-        c.fillStyle=s.col;
-        c.beginPath(); c.ellipse(x,y,r,r*0.92,0,0,7); c.fill();
+        const local=Math.max(0,Math.min(1,(st-s.delay)/0.5));
+        const eb=easeOutBack(local);
+        let x=s.x,y=s.y,r;
+        if(s.tx!==undefined){ x=s.x+(s.tx-s.x)*eb; y=s.y+(s.ty-s.y)*eb; r=s.r*Math.max(0.02,eb); }
+        else { r=Math.min(s.max, s.r + easeOutCubic(local)*s.max); }
+        c.save();
+        c.shadowColor="rgba(150,110,60,.35)"; c.shadowBlur=8; c.shadowOffsetY=3;
+        const g=c.createRadialGradient(x-r*0.3,y-r*0.35,r*0.1, x,y,r);
+        g.addColorStop(0,"#fffdf6"); g.addColorStop(0.6,s.col); g.addColorStop(1,"#f0d9a8");
+        c.fillStyle=g;
+        c.beginPath(); c.ellipse(x,y,r,r*0.9,0,0,7); c.fill();
+        c.restore();
       }
-      // ツヤ
-      c.fillStyle="rgba(255,255,255,.5)";
-      c.beginPath(); c.ellipse(cx-25,cy-30,30,18,0,0,7); c.fill();
-      c.restore();
-      // タイトル表示
-      if(t>1.05) titleEl.classList.add("show");
+      // 中央の大きなツヤ
+      c.fillStyle="rgba(255,255,255,.55)";
+      c.beginPath(); c.ellipse(cx-26,cy-30,32,16,-0.3,0,7); c.fill();
+      if(t>1.0 && !titleShown){ titleEl.classList.add("show"); titleShown=true; }
     }
-    if(t<2.9){ requestAnimationFrame(frame); }
+
+    // キラキラパーティクル（着弾後ふわっと）
+    if(splatGenerated){
+      for(const sp of sparkles){
+        const lt=(t-0.85)-sp.born;
+        if(lt<0||lt>sp.dur) continue;
+        const a=Math.sin((lt/sp.dur)*Math.PI);
+        drawSparkle(sp.x, sp.y, sp.size*(0.5+a*0.8), a*0.95, sp.col);
+      }
+    }
+    // 着弾フラッシュ
+    if(flash>0){ c.fillStyle=`rgba(255,255,255,${flash*0.55})`; c.fillRect(0,0,W,H); flash-=0.06; }
+
+    if(t<3.0){ requestAnimationFrame(frame); }
     else {
-      // フェードアウトしてメニューへ
       const sp=$("splash");
       sp.style.opacity="0";
       setTimeout(()=>{ sp.style.opacity="1"; goMenu(); },650);
@@ -531,9 +637,11 @@ const cv=$("gameCanvas"), ctx=cv.getContext("2d");
 cv.width=W; cv.height=H;
 
 const DIFF={
-  easy:{ name:"EASY", fallSpeed:2.4, spawn:95, speedUp:0.00018, kind:"ice", cmPer:14 },
-  hard:{ name:"HARD", fallSpeed:3.7, spawn:66, speedUp:0.00030, kind:"chou", cmPer:14 }
+  // speedUp=毎フレームの落下加速 / maxFall=落下速度の上限（青天井で理不尽になるのを防止）
+  easy:{ name:"EASY", fallSpeed:2.4, spawn:95, speedUp:0.00011, maxFall:5.0, kind:"ice", cmPer:14 },
+  hard:{ name:"HARD", fallSpeed:3.7, spawn:66, speedUp:0.00019, maxFall:7.0, kind:"chou", cmPer:14 }
 };
+const BASE_CHAR_SPEED=5.2;   // 基準の左右移動速度（落下速度に比例して増える）
 
 let G=null; // ゲーム状態
 const SEG=34;            // タワー1段の高さ(px)
@@ -561,7 +669,16 @@ function newGame(){
     comboFx:{txt:"",t:0},
     bgScroll:0,
     over:false,
-    nextMilestone:5
+    nextMilestone:5,
+    // 背景の動的変化用：雲（空の帯）と星（宇宙）をワールド座標で散布
+    clouds:Array.from({length:6},()=>({
+      x:30+Math.random()*(W-60), wy:Math.random()*900,
+      p:0.4+Math.random()*0.3, scale:0.7+Math.random()*0.7
+    })),
+    stars:Array.from({length:46},()=>({
+      x:Math.random()*W, wy:Math.random()*1000,
+      p:0.25+Math.random()*0.25, r:0.6+Math.random()*1.6, ph:Math.random()*6.28
+    }))
   };
 }
 
@@ -571,37 +688,114 @@ function charBaseWorld(){ return towerTopWorld(); }      // キャラ足元
 function coneMouthWorld(){ return charBaseWorld()+86; }  // コーンの口（キャッチ位置）
 function sY(worldY){ return CHAR_SCREEN_Y - (worldY - G.cameraY); }
 
-/* ---------- 描画：背景（キッチン＋床、スクロール） ---------- */
+/* ---------- 背景の色ランプ（高度=cameraYでキッチン→空→宇宙） ---------- */
+const SKY_RAMP=[
+  {h:0,    top:"#fbeede", bot:"#f3ddc2"},  // キッチン（地上）
+  {h:170,  top:"#cdefff", bot:"#eaf8ff"},  // 窓の外・晴れ空
+  {h:430,  top:"#6fb4ec", bot:"#bfe6ff"},  // 上空
+  {h:680,  top:"#2a3f7d", bot:"#7a92d8"},  // 成層圏・夕暮れ
+  {h:950,  top:"#070a23", bot:"#1a1f4d"}   // 宇宙
+];
+function hexToRgb(h){ h=h.replace('#',''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+function lerpHex(c1,c2,t){
+  const a=hexToRgb(c1), b=hexToRgb(c2), m=(i)=>Math.round(a[i]+(b[i]-a[i])*t);
+  return `rgb(${m(0)},${m(1)},${m(2)})`;
+}
+function skyAt(alt){
+  if(alt<=SKY_RAMP[0].h) return {top:SKY_RAMP[0].top, bot:SKY_RAMP[0].bot};
+  const last=SKY_RAMP[SKY_RAMP.length-1];
+  if(alt>=last.h) return {top:last.top, bot:last.bot};
+  for(let i=0;i<SKY_RAMP.length-1;i++){
+    const lo=SKY_RAMP[i], hi=SKY_RAMP[i+1];
+    if(alt>=lo.h && alt<=hi.h){
+      const t=(alt-lo.h)/((hi.h-lo.h)||1);
+      return {top:lerpHex(lo.top,hi.top,t), bot:lerpHex(lo.bot,hi.bot,t)};
+    }
+  }
+  return {top:last.top, bot:last.bot};
+}
+function drawCloudShape(x,y,s){
+  ctx.fillStyle="rgba(195,210,235,.45)";
+  ctx.beginPath(); ctx.ellipse(x,y+9*s,42*s,9*s,0,0,7); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.95)";
+  ctx.beginPath();
+  ctx.ellipse(x,y,34*s,20*s,0,0,7);
+  ctx.ellipse(x-26*s,y+6*s,22*s,15*s,0,0,7);
+  ctx.ellipse(x+28*s,y+5*s,24*s,16*s,0,0,7);
+  ctx.fill();
+}
+function drawClouds(alt){
+  // 空の高度帯でだけ表示（フェードイン90→210 / フェードアウト760→1000）
+  const band=Math.max(0,Math.min(1,(alt-90)/120)) * Math.max(0,Math.min(1,1-(alt-760)/240));
+  if(band<=0||!G.clouds) return;
+  ctx.save(); ctx.globalAlpha=band;
+  const span=920;
+  for(const cl of G.clouds){
+    let rel=(cl.wy - alt*cl.p) % span; if(rel<0) rel+=span;
+    const sy=(rel/span)*(H+160)-80;     // パララックスで下へ流れる
+    drawCloudShape(cl.x, sy, cl.scale);
+  }
+  ctx.restore();
+}
+function drawStars(a){
+  if(!G.stars) return;
+  ctx.save();
+  const now=performance.now(), span=1000;
+  for(const s of G.stars){
+    let rel=(s.wy - G.cameraY*s.p) % span; if(rel<0) rel+=span;
+    const sy=(rel/span)*(H+80)-40;
+    const tw=0.5+0.5*Math.sin(now/400+s.ph);
+    ctx.globalAlpha=a*(0.3+0.7*tw);
+    ctx.fillStyle="#fff";
+    ctx.beginPath(); ctx.arc(s.x,sy,s.r,0,7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- 描画：背景（高度で変化：キッチン→空→宇宙） ---------- */
 function drawBackground(){
-  // 壁（クリーム色）
+  const alt=G.cameraY;
+  // 空グラデ（高度でシームレスに色が変わる）
+  const sky=skyAt(alt);
   const g=ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,"#fbeede"); g.addColorStop(1,"#f3ddc2");
+  g.addColorStop(0,sky.top); g.addColorStop(1,sky.bot);
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
 
-  // 壁のタイル（パララックス、ゆっくりスクロール）
-  const off = (G.cameraY*0.3) % 80;
-  ctx.strokeStyle="rgba(210,180,140,.35)"; ctx.lineWidth=2;
-  for(let y=-80+off; y<H; y+=80){
-    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  // 星（宇宙が近づくと出現）
+  const starA=Math.max(0,Math.min(1,(alt-560)/240));
+  if(starA>0) drawStars(starA);
+  // 雲（空の高度帯）
+  drawClouds(alt);
+
+  // キッチンの壁タイル（地上付近のみ・高度で薄く）
+  const kf=Math.max(0,Math.min(1,1-alt/180));
+  if(kf>0){
+    ctx.save(); ctx.globalAlpha=kf;
+    const off=(G.cameraY*0.3)%80;
+    ctx.strokeStyle="rgba(210,180,140,.35)"; ctx.lineWidth=2;
+    for(let y=-80+off;y<H;y+=80){ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
+    ctx.restore();
   }
-  // 窓（壁に1つ、パララックス）
-  const winY = sY(260) ;
-  if(winY>-160 && winY<H){
-    ctx.save();
+  // 窓・棚は地上付近の飾り（高度で自然にフェード）
+  const wf=Math.max(0,Math.min(1,1-alt/320));
+  const winY = sY(260);
+  if(winY>-160 && winY<H && wf>0.02){
+    ctx.save(); ctx.globalAlpha=Math.min(1,wf+0.1);
     ctx.fillStyle="#cdeaf2"; roundRect(70,winY,150,150,16); ctx.fill();
-    ctx.fillStyle="#fff"; ctx.globalAlpha=.5;
+    ctx.fillStyle="#fff"; ctx.globalAlpha=Math.min(1,wf+0.1)*.5;
     ctx.fillRect(80,winY+10,60,60); ctx.fillRect(150,winY+80,60,60);
-    ctx.globalAlpha=1;
+    ctx.globalAlpha=Math.min(1,wf+0.1);
     ctx.strokeStyle="#fff"; ctx.lineWidth=8; ctx.strokeRect(70,winY,150,150);
     ctx.beginPath(); ctx.moveTo(145,winY);ctx.lineTo(145,winY+150);
     ctx.moveTo(70,winY+75);ctx.lineTo(220,winY+75); ctx.stroke();
     ctx.restore();
   }
-  // 棚（飾り）
   const shelfY=sY(150);
-  if(shelfY>-40&&shelfY<H){
+  if(shelfY>-40&&shelfY<H && wf>0.02){
+    ctx.save(); ctx.globalAlpha=Math.min(1,wf+0.1);
     ctx.fillStyle="#caa473"; ctx.fillRect(250,shelfY,160,12);
     ["🧁","🍩","☕"].forEach((e,i)=>{ ctx.font="26px serif"; ctx.fillText(e,262+i*48,shelfY-4); });
+    ctx.restore();
   }
 
   // 床（worldY=0 より下）
@@ -611,7 +805,6 @@ function drawBackground(){
     ctx.strokeStyle="rgba(150,110,70,.4)"; ctx.lineWidth=2;
     for(let x=0;x<W;x+=64){ ctx.beginPath();ctx.moveTo(x,floorY);ctx.lineTo(x,H);ctx.stroke(); }
     for(let y=floorY+40;y<H;y+=40){ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
-    // 床のふち
     ctx.fillStyle="rgba(120,80,50,.18)"; ctx.fillRect(0,floorY,W,5);
   }
 }
@@ -764,14 +957,18 @@ function drawChar(){
 /* ---------- タワー描画 ---------- */
 function drawTower(){
   const now=performance.now();
-  // 連結ライン（タワーの軸が一本につながって見えるよう薄く）
-  for(let i=0;i<G.tower.length;i++){
+  const total=G.tower.length;
+  // 高く積むほど全体がしなって大きく揺れる（ギリギリ感の演出）
+  const hf=Math.min(2.2, total/16);            // 高さ係数
+  const globalLean=Math.sin(now/780)*hf*1.6;    // 全体のゆっくりしたしなり
+  for(let i=0;i<total;i++){
     const seg=G.tower[i];
     const wy = i*SEG + SEG/2;
     const y=sY(wy);
     if(y<-46||y>H+46) continue;
-    // 高いほど大きくゆらめく（しなる柱の待機モーション）
-    const sway=Math.sin(now/420 + i*0.45)*(Math.min(i,18)*0.13);
+    const ratio=i/Math.max(1,total);            // 下=0 / 上=1（上段ほど大きく振れる）
+    const sway=Math.sin(now/430 + i*0.42)*(i*0.14)*(0.6+hf*0.5)*0.5
+             + globalLean*ratio*ratio;
     drawSweet(seg.x+sway, y, seg.kind, seg.rare, 0.95);
   }
 }
@@ -786,11 +983,13 @@ function loop(now){
 }
 
 function update(dt){
-  // 移動
+  // 移動（落下速度の上昇に比例してキャラの移動速度も上げ、後半でも追いつけるように）
   let vx=0;
   if(input.left) vx-=1; if(input.right) vx+=1;
   G.charVX=vx;
-  G.charX += vx*5.2*dt;
+  const speedRatio=G.fallSpeed/G.diff.fallSpeed;          // 1.0=開始時、上がるほど速い
+  const charSpeed=BASE_CHAR_SPEED*(0.9+0.1*speedRatio)*speedRatio; // ほぼ比例＋わずかに先行
+  G.charX += vx*charSpeed*dt;
   G.charX=Math.max(36,Math.min(W-36,G.charX));
 
   // タワーがしなって追従（最上段→キャラに連なる一本の柱として動く）
@@ -802,8 +1001,8 @@ function update(dt){
     twTarget=seg.x;
   }
 
-  // 難易度スピードアップ
-  G.fallSpeed += G.diff.speedUp*dt*60;
+  // 難易度スピードアップ（上限つき：一定速度で頭打ちにして理不尽さを防ぐ）
+  G.fallSpeed = Math.min(G.diff.maxFall, G.fallSpeed + G.diff.speedUp*dt*60);
 
   // カメラ追従
   const targetCam=charBaseWorld();
@@ -883,9 +1082,15 @@ function catchSweet(f){
   G.face="happy"; G.faceTimer=20;
   // 効果音
   if(f.rare) Sound.sfx("rare"); else Sound.sfx("catch");
-  // パーティクル
+  // キャッチで画面がわずかに弾む（レア・コンボが乗るほど強く）
+  G.shake=Math.max(G.shake, (f.rare?5:2) + Math.min(6,G.combo*0.35));
+  // パーティクル（コンボが高いほど数も色も派手に）
   const cy=sY(coneMouthWorld());
-  burst(G.charX, cy, f.rare?"#ffd54a":"#ff9ab5", f.rare?20:10);
+  const extra=Math.min(26, G.combo*2);
+  burst(G.charX, cy, f.rare?"#ffd54a":"#ff9ab5", (f.rare?20:10)+extra);
+  if(G.combo>=5){ // 高コンボは追い金キラ
+    burst(G.charX, cy, "#ffe27a", Math.min(18, G.combo));
+  }
   // コンボ演出
   if(G.combo>=2){
     G.comboFx={txt:`COMBO x${G.combo}!`, t:40};
@@ -1051,23 +1256,30 @@ $("toTitleBtn").addEventListener("click",()=>{ Sound.stopBGM(); goMenu(); });
    入力（キーボード＋タッチ）
    ========================================================= */
 const input={left:false,right:false};
+function setInput(prop,on){
+  input[prop]=on;
+  const el = prop==="left" ? $("leftBtn") : $("rightBtn");
+  el.classList.toggle("pressed", on);
+}
 window.addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
-  if(k==="f"||k==="arrowleft"){ input.left=true; }
-  if(k==="h"||k==="arrowright"){ input.right=true; }
+  if(k==="f"||k==="arrowleft"){ setInput("left",true); }
+  if(k==="h"||k==="arrowright"){ setInput("right",true); }
 });
 window.addEventListener("keyup",e=>{
   const k=e.key.toLowerCase();
-  if(k==="f"||k==="arrowleft"){ input.left=false; }
-  if(k==="h"||k==="arrowright"){ input.right=false; }
+  if(k==="f"||k==="arrowleft"){ setInput("left",false); }
+  if(k==="h"||k==="arrowright"){ setInput("right",false); }
 });
 function bindHold(el,prop){
-  const on=e=>{e.preventDefault(); input[prop]=true; Sound.resume();};
-  const off=e=>{e.preventDefault(); input[prop]=false;};
+  const on=e=>{e.preventDefault(); setInput(prop,true); Sound.resume();};
+  const off=e=>{e.preventDefault(); setInput(prop,false);};
   el.addEventListener("pointerdown",on);
   el.addEventListener("pointerup",off);
   el.addEventListener("pointerleave",off);
   el.addEventListener("pointercancel",off);
+  // 長押し時の選択・コンテキストメニューを抑止
+  el.addEventListener("contextmenu",e=>e.preventDefault());
 }
 bindHold($("leftBtn"),"left");
 bindHold($("rightBtn"),"right");
